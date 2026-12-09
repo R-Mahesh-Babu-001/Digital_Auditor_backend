@@ -62,7 +62,15 @@ def test_sitemap_comprehensive_edge_cases():
     async def fake_fetch(url: str, origin: str, user_agent: str):
         return mock_docs.get(url)
 
-    with patch.object(sitemap_mod, "_fetch_sitemap_xml", side_effect=fake_fetch):
+    import socket
+    orig_getaddrinfo = socket.getaddrinfo
+
+    def fake_getaddrinfo(host, port, *args, **kwargs):
+        if host == "example.com":
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0))]
+        return orig_getaddrinfo(host, port, *args, **kwargs)
+
+    with patch.object(sitemap_mod, "_fetch_sitemap_xml", side_effect=fake_fetch), patch("socket.getaddrinfo", side_effect=fake_getaddrinfo):
         stats, urls = asyncio.run(
             sitemap_mod.discover_sitemaps("https://example.com", rp, respect_robots_txt=True)
         )

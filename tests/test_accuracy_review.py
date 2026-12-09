@@ -102,6 +102,7 @@ def test_csrf_cookie_and_canonical_and_axe_severity():
 
 
 def test_alternative_sitemap_probing():
+    import socket
     rp = RobotsPolicy("https://example.com")
 
     async def fake_fetch(url: str, origin: str, user_agent: str):
@@ -109,7 +110,14 @@ def test_alternative_sitemap_probing():
             return """<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://example.com/ok</loc></url></urlset>"""
         return None
 
-    with patch.object(sitemap_mod, "_fetch_sitemap_xml", side_effect=fake_fetch):
+    orig_getaddrinfo = socket.getaddrinfo
+
+    def fake_getaddrinfo(host, port, *args, **kwargs):
+        if host == "example.com":
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0))]
+        return orig_getaddrinfo(host, port, *args, **kwargs)
+
+    with patch.object(sitemap_mod, "_fetch_sitemap_xml", side_effect=fake_fetch), patch("socket.getaddrinfo", side_effect=fake_getaddrinfo):
         stats, urls = asyncio.run(sitemap_mod.discover_sitemaps("https://example.com", rp))
 
     assert urls == ["https://example.com/ok"]

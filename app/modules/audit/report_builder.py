@@ -1,6 +1,8 @@
 """Consolidated 17-section Markdown Digital Audit report builder."""
 import asyncio
 import logging
+import os
+import time
 from typing import Any
 from urllib.parse import urlparse
 
@@ -10,6 +12,7 @@ from app.agents.audit_agent import llm
 from app.modules.audit.analyzers import AUDIT_CATEGORIES
 from app.modules.audit.models import AuditCoverage, AuditFinding
 from app.modules.crawler.models import CrawlSession
+from app.observability import get_current_thread_id, record_llm_usage, safe_span
 
 logger = logging.getLogger(__name__)
 
@@ -44,18 +47,32 @@ async def _synthesize_executive_summary(
     )
 
     try:
-        resp = await asyncio.to_thread(
-            llm.invoke,
-            [
-                SystemMessage(
-                    content=(
-                        "You are a senior Digital Audit Copilot. Summarize only the verified findings provided. "
-                        "Never invent metrics, scores, or unverified claims."
-                    )
-                ),
-                HumanMessage(content=prompt),
-            ],
-        )
+        with safe_span(
+            "executive_summary_synthesis",
+            run_type="chain",
+            inputs={"domain": domain, "findings_count": len(findings)},
+            metadata={"model": os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest")},
+        ) as sum_span:
+            tid = get_current_thread_id()
+            invoke_cfg = {"metadata": {"thread_id": tid}} if tid else None
+            t0 = time.perf_counter()
+            resp = await asyncio.to_thread(
+                llm.invoke,
+                [
+                    SystemMessage(
+                        content=(
+                            "You are a senior Digital Audit Copilot. Summarize only the verified findings provided. "
+                            "Never invent metrics, scores, or unverified claims."
+                        )
+                    ),
+                    HumanMessage(content=prompt),
+                ],
+                invoke_cfg,
+            )
+            duration_ms = (time.perf_counter() - t0) * 1000.0
+            usage_info = record_llm_usage(resp, duration_ms, operation="executive_summary_synthesis")
+            sum_span.add_metadata(usage_info)
+            sum_span.end(outputs={"usage": usage_info})
         content = resp.content
         if isinstance(content, list):
             text = "".join(p.get("text", "") if isinstance(p, dict) else str(p) for p in content).strip()
