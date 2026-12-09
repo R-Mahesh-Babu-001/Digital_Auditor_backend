@@ -1,0 +1,38 @@
+[project]
+name = "digital-audit-backend"
+version = "1.0.0"
+description = "Digital Audit Copilot FastAPI Backend with LangGraph, Playwright, and ChromaDB RAG"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "axe-playwright-python==0.1.10",
+    "beautifulsoup4>=4.12.0",
+    "boto3>=1.35.0",
+    "chromadb>=1.0.0",
+    "fastapi==0.165.0",
+    "filetype==1.2.0",
+    "google-genai==3.6.1",
+    "langchain-core==1.8.5",
+    "langchain-google-genai==4.5.3",
+    "langchain-text-splitters>=1.0.0",
+    "langgraph==1.2.24",
+    "langsmith==0.16.3",
+    "openpyxl>=3.1.0",
+    "pillow>=11.0.0",
+    "playwright==1.65.2",
+    "pydantic==2.14.4",
+    "pymupdf>=1.25.0",
+    "pypdf>=5.0.0",
+    "pytesseract>=0.3.13",
+    "python-docx>=1.1.0",
+    "python-dotenv==1.2.4",
+    "python-multipart>=0.0.20",
+    "python-pptx>=1.0.0",
+    "striprtf>=0.0.26",
+    "uvicorn==0.55.0",
+    "xlrd>=2.0.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]

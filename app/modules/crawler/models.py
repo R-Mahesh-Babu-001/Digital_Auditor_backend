@@ -241,6 +241,11 @@ class CrawlSession:
     robots_txt_found: bool = False
     sitemap_xml_found: bool = False
     sitemap_stats: SitemapStats = field(default_factory=SitemapStats)
+    thread_id: Optional[str] = None
+    trace_headers: Optional[dict[str, str]] = None
+    user_id: Optional[str] = None
+    workspace_id: Optional[str] = None
+    audit_run_id: Optional[str] = None
     cancel_event: asyncio.Event = field(default_factory=asyncio.Event)
     pause_event: asyncio.Event = field(default_factory=asyncio.Event)
     task: Optional[asyncio.Task] = None
